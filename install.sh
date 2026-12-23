@@ -33,14 +33,14 @@ if [ ! -f "$VDF" ]; then
     exit 1
 fi
 
-LIB=$(awk '
-    /"path"/ {
-        gsub(/"/, "", $2)
-        path = $2
-        manifest = path "/steamapps/appmanifest_'"$APPID"'.acf"
-        if (system("test -f \"" manifest "\"") == 0) { print path; exit }
-    }
-' "$VDF")
+LIB=$(
+    sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' "$VDF" |
+    while IFS= read -r path; do
+        [ -f "$path/steamapps/appmanifest_$APPID.acf" ] || continue
+        printf '%s\n' "$path"
+        break
+    done
+)
 if [ -z "$LIB" ]; then
     echo "Steam app $APPID is not in any library folder." >&2
     exit 1
